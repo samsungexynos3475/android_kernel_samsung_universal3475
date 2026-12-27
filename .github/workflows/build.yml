@@ -29,7 +29,7 @@ jobs:
           export CROSS_COMPILE=$(pwd)/toolchain/bin/arm-eabi-
           mkdir -p out
           # Change to j2lte_00_defconfig if exynos3475-j2lte_defconfig is not in arch/arm/configs/
-          make O=out exynos3475-j2lte_defconfig
+          make O=out lineage-j2lte_defconfig
           make O=out -j$(nproc) zImage dtbs
 
       - name: Upload zImage Artifact
