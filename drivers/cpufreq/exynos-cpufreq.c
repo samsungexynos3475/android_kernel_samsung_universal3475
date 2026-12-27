@@ -599,7 +599,7 @@ static int exynos_cpufreq_cpu_init(struct cpufreq_policy *policy)
 	policy->cpuinfo.transition_latency = 100000;
 
 	/*
-	 * EXYNOS4 multi-core processors has 2 cores
+	 * EXYNOS4store_max_freq multi-core processors has 2 cores
 	 * that the frequency cannot be set independently.
 	 * Each cpu is bound to the same speed.
 	 * So the affected cpu is all of the cpus.
@@ -696,7 +696,7 @@ static ssize_t store_min_freq(struct kobject *kobj, struct attribute *attr,
 
 	return count;
 }
-
+/*
 static ssize_t store_max_freq(struct kobject *kobj, struct attribute *attr,
 			      const char *buf, size_t count)
 {
@@ -719,8 +719,34 @@ static ssize_t store_max_freq(struct kobject *kobj, struct attribute *attr,
 	}
 
 	return count;
+}*/
+
+static ssize_t store_max_freq(struct kobject *kobj, struct attribute *attr,
+			      const char *buf, size_t count)
+{
+	int input;
+	unsigned int oc_max = exynos_info->freq_table[exynos_info->max_support_idx].frequency;
+
+	if (!sscanf(buf, "%d", &input))
+		return -EINVAL;
+
+	if (input > 0)
+		input = max(input, (int)freq_min);
+
+	if (input >= (int)oc_max || input <= 0) {
+		if (pm_qos_request_active(&max_cpu_qos))
+			pm_qos_update_request(&max_cpu_qos, oc_max);
+	} else {
+		if (pm_qos_request_active(&max_cpu_qos))
+			pm_qos_update_request(&max_cpu_qos, input);
+		else
+			pm_qos_add_request(&max_cpu_qos, PM_QOS_CPU_FREQ_MAX, input);
+	}
+
+	return count;
 }
 
+	
 #if defined(CONFIG_SW_SELF_DISCHARGING)
 static ssize_t show_enable_self_discharging(struct kobject *kobj,
 			     struct attribute *attr, char *buf)
@@ -1040,7 +1066,9 @@ static int __init exynos_cpufreq_init(void)
 	}
 	regulator_max_support_volt = regulator_get_max_support_voltage(arm_regulator);
 
-	freq_max = exynos_info->freq_table[exynos_info->max_support_idx].frequency;
+	//freq_max = exynos_info->freq_table[exynos_info->max_support_idx].frequency;
+	freq_max = 1300000;
+
 	freq_min = exynos_info->freq_table[exynos_info->min_support_idx].frequency;
 	max_thermal_freq = freq_max;
 
@@ -1060,13 +1088,20 @@ static int __init exynos_cpufreq_init(void)
 	*	Update freq_table based on Max/Min supported frequencies
 	*	invalidate unsupported frequencies
 	*/
-	freq_table = exynos_info->freq_table;
+	/*freq_table = exynos_info->freq_table;
 	for (i = L0; (freq_table[i].frequency != CPUFREQ_TABLE_END); i++) {
 		if (freq_table[i].frequency > freq_max ||
 			freq_table[i].frequency < freq_min)
 			freq_table[i].frequency = CPUFREQ_ENTRY_INVALID;
 	}
+	*/
+	freq_table = exynos_info->freq_table;
+	for (i = L0; (freq_table[i].frequency != CPUFREQ_TABLE_END); i++) {
+		if (freq_table[i].frequency < freq_min)
+			freq_table[i].frequency = CPUFREQ_ENTRY_INVALID;
+	}
 
+	
 	register_pm_notifier(&exynos_cpufreq_nb);
 	register_reboot_notifier(&exynos_cpufreq_reboot_notifier);
 #ifdef CONFIG_EXYNOS_THERMAL
