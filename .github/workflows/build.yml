@@ -1,0 +1,41 @@
+name: Build Galaxy J2 (SM-J200G) Kernel
+
+on:
+  push:
+    branches: [ "*" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout Kernel Source
+        uses: actions/checkout@v4
+
+      - name: Install Build Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev make zip curl git
+
+      - name: Clone ARM32 GCC 4.8 Toolchain
+        run: |
+          git clone --depth=1 https://github.com toolchain
+
+      - name: Compile zImage & DTBs
+        run: |
+          export ARCH=arm
+          export SUBARCH=arm
+          export CROSS_COMPILE=$(pwd)/toolchain/bin/arm-eabi-
+          mkdir -p out
+          # Change to j2lte_00_defconfig if exynos3475-j2lte_defconfig is not in arch/arm/configs/
+          make O=out exynos3475-j2lte_defconfig
+          make O=out -j$(nproc) zImage dtbs
+
+      - name: Upload zImage Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: j2lte-zImage
+          path: |
+            out/arch/arm/boot/zImage
+            out/arch/arm/boot/dts/*.dtb
