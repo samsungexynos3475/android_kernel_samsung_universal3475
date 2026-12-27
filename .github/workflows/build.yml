@@ -26,21 +26,9 @@ jobs:
         run: |
           export ARCH=arm
           export SUBARCH=arm
-          export CROSS_COMPILE=$(pwd)/toolchain/bin/arm-eabi-
+          export CROSS_COMPILE=$(pwd)/toolchain/bin/arm-linux-androideabi-
           mkdir -p out
-          # Auto-detect defconfig name in arch/arm/configs/
-          if [ -f arch/arm/configs/exynos3475-j2lte_defconfig ]; then
-            DEFCONFIG=exynos3475-j2lte_defconfig
-          elif [ -f arch/arm/configs/j2lte_00_defconfig ]; then
-            DEFCONFIG=j2lte_00_defconfig
-          elif [ -f arch/arm/configs/j2lte_defconfig ]; then
-            DEFCONFIG=j2lte_defconfig
-          else
-            echo "No matching j2lte defconfig found! Available configs:"
-            ls arch/arm/configs/*j2*
-            exit 1
-          fi
-          make O=out $DEFCONFIG
+          make O=out lineage-j2lte_defconfig
           make O=out -j$(nproc) zImage dtbs
 
       - name: Upload zImage Artifact
