@@ -18,7 +18,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison flex libssl-dev make zip curl git
 
-      - name: Clone ARM32 GCC 4.8 Toolchain
+      - name: Clone ARM32 GCC 4.9 Toolchain
         run: |
           git clone --depth=1 https://github.com toolchain
 
@@ -28,8 +28,19 @@ jobs:
           export SUBARCH=arm
           export CROSS_COMPILE=$(pwd)/toolchain/bin/arm-eabi-
           mkdir -p out
-          # Change to j2lte_00_defconfig if exynos3475-j2lte_defconfig is not in arch/arm/configs/
-          make O=out lineage-j2lte_defconfig
+          # Auto-detect defconfig name in arch/arm/configs/
+          if [ -f arch/arm/configs/exynos3475-j2lte_defconfig ]; then
+            DEFCONFIG=exynos3475-j2lte_defconfig
+          elif [ -f arch/arm/configs/j2lte_00_defconfig ]; then
+            DEFCONFIG=j2lte_00_defconfig
+          elif [ -f arch/arm/configs/j2lte_defconfig ]; then
+            DEFCONFIG=j2lte_defconfig
+          else
+            echo "No matching j2lte defconfig found! Available configs:"
+            ls arch/arm/configs/*j2*
+            exit 1
+          fi
+          make O=out $DEFCONFIG
           make O=out -j$(nproc) zImage dtbs
 
       - name: Upload zImage Artifact
