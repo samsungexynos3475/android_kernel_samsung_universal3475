@@ -18,7 +18,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison flex libssl-dev make zip curl git gcc-9-arm-linux-gnueabi
 
-      - name: Compile zImage & DTBs
+           - name: Compile zImage & DTBs
         run: |
           export ARCH=arm
           export SUBARCH=arm
@@ -27,15 +27,10 @@ jobs:
           mkdir -p out
           make O=out lineage-j2lte_defconfig
           make O=out CC=arm-linux-gnueabi-gcc-9 -j$(nproc) zImage dtbs || {
-            make O=out CC=arm-linux-gnueabi-gcc-9 KCFLAGS="-save-temps -fverbose-asm -g" kernel/fork.o || true
-            grep -n -C 15 "\.err" out/kernel/fork.s || grep -n -C 15 "\.err" fork.s
+            make O=out CC=arm-linux-gnueabi-gcc-9 KCFLAGS="-fverbose-asm -g" kernel/fork.s
+            grep -n -C 15 "\.err" out/kernel/fork.s
             exit 1
           }
 
-      - name: Upload zImage Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: j2lte-zImage
-          path: |
             out/arch/arm/boot/zImage
             out/arch/arm/boot/dts/*.dtb
