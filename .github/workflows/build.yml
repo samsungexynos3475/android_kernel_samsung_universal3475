@@ -26,7 +26,11 @@ jobs:
           export CC=arm-linux-gnueabi-gcc-9
           mkdir -p out
           make O=out lineage-j2lte_defconfig
-          make O=out CC=arm-linux-gnueabi-gcc-9 -j$(nproc) zImage dtbs
+          make O=out CC=arm-linux-gnueabi-gcc-9 -j$(nproc) zImage dtbs || {
+            make O=out CC=arm-linux-gnueabi-gcc-9 KCFLAGS="-save-temps -fverbose-asm -g" kernel/fork.o || true
+            grep -n -C 15 "\.err" out/kernel/fork.s || grep -n -C 15 "\.err" fork.s
+            exit 1
+          }
 
       - name: Upload zImage Artifact
         uses: actions/upload-artifact@v4
