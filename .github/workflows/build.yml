@@ -13,20 +13,16 @@ jobs:
       - name: Checkout Kernel Source
         uses: actions/checkout@v4
 
-      - name: Install Build Dependencies
+      - name: Install Build Dependencies & ARM32 Toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison flex libssl-dev make zip curl git
-
-      - name: Clone ARM32 GCC 4.9 Toolchain
-        run: |
-          git clone --depth=1 https://github.com toolchain
+          sudo apt-get install -y bc bison flex libssl-dev make zip curl git gcc-arm-linux-gnueabi
 
       - name: Compile zImage & DTBs
         run: |
           export ARCH=arm
           export SUBARCH=arm
-          export CROSS_COMPILE=$(pwd)/toolchain/bin/arm-linux-androideabi-
+          export CROSS_COMPILE=arm-linux-gnueabi-
           mkdir -p out
           make O=out lineage-j2lte_defconfig
           make O=out -j$(nproc) zImage dtbs
